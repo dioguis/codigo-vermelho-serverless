@@ -11,4 +11,4 @@ O arquivo `evidencias-testes.pdf` reúne as capturas de tela que demonstram:
 5. Simulação de timeout com erro de execução.
 6. Novo teste após o aumento do tempo limite da função.
 
-As evidências foram organizadas para documentar o funcionamento da solução desenvolvida para o contexto do projeto Rota Vital.
+As evidências foram organizadas para documentar o funcionamento da solução desenvolvida para o contexto do projeto Código Vermelho (Rota Vital).
