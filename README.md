@@ -82,89 +82,71 @@ Após o processamento, a função retorna uma guia com status GERADA, além do c
 
 A implementação também permite enviar o campo demorar como verdadeiro para simular uma operação que leva cinco segundos.
 
-## 6. Testes e experimentos
+## 6. Respostas às questões da atividade
 
-Os testes foram realizados diretamente na AWS Lambda e por meio da Function URL disponibilizada pelo serviço.
+### 1. Por que a primeira invocação demorou mais que a segunda? O que acontece na fase de Init?
 
-### 6.1. Primeira e segunda invocação
+Na primeira invocação, a AWS precisou preparar o ambiente para executar a função. Essa etapa é chamada de Init e envolve a inicialização do ambiente e o carregamento do código.
 
-Na primeira execução registrada, o CloudWatch apresentou:
+No meu teste, o CloudWatch registrou 80,91 ms de inicialização e 2,10 ms de execução da função. Na segunda invocação registrada, não houve um novo Init Duration, e o tempo de execução foi de 36,81 ms.
 
-- Init Duration: 80,91 ms;
-- Duration: 2,10 ms;
-- Memória utilizada: 31 MB.
+Isso indica que a AWS provavelmente reaproveitou um ambiente que já estava inicializado. Por isso, não precisou repetir toda a etapa de inicialização. Esse reaproveitamento pode acontecer entre chamadas, mas não é garantido.
 
-Na segunda execução registrada, os resultados foram:
+### 2. O que o campo invocacaoNesteAmbiente mostrou com e sem --warm-containers? O que isso diz sobre guardar estado numa variável global da função?
 
-- Duration: 36,81 ms;
-- Memória utilizada: 32 MB;
-- Sem registro de um novo Init Duration.
+Na implementação, utilizei uma variável global chamada contador_invocacoes, que aumenta a cada execução da função. Durante os testes, observei valores como 1, 3, 4 e 7, mostrando que o valor foi mantido em algumas chamadas.
 
-A primeira execução teve o tempo de inicialização do ambiente registrado separadamente. Na segunda, não houve um novo registro de inicialização, o que é compatível com o reaproveitamento de um ambiente já inicializado.
+Isso acontece porque, quando a AWS reaproveita o mesmo ambiente de execução, as variáveis globais podem continuar com seus valores anteriores. Porém, se um novo ambiente for criado, essas variáveis serão inicializadas novamente.
 
-Isso demonstra uma característica importante do Serverless: o ambiente pode ser reutilizado entre invocações, mas esse reaproveitamento não é garantido.
+Não realizei uma comparação local com e sem a opção --warm-containers, pois desenvolvi e executei a atividade diretamente na AWS Lambda, sem utilizar o AWS SAM. Portanto, não tenho resultados desse experimento específico para comparar.
 
-### 6.2. Variável global e reaproveitamento do ambiente
+Com isso, entendi que uma variável global pode manter informações temporariamente durante o reaproveitamento de um ambiente, mas não deve ser utilizada para armazenar dados que precisam ser permanentes ou compartilhados entre diferentes ambientes.
 
-Foi criado um contador global chamado contador_invocacoes, incrementado a cada execução da função.
+### 3. O que aconteceu com demorar = true? Qual é o tempo máximo de uma execução no Lambda, e o que fazer com um trabalho mais longo?
 
-Durante os testes, foram observados valores como 1, 3, 4 e 7.
+Utilizei a opção demorar = true para simular uma operação que leva cinco segundos.
 
-O comportamento mostra que uma variável global pode manter seu valor quando o mesmo ambiente de execução é reutilizado. Entretanto, caso a AWS crie um novo ambiente, essa variável será inicializada novamente.
+Primeiro, configurei o timeout da função para três segundos. Como a operação demorava mais do que o limite configurado, a execução foi interrompida e retornou um erro.
 
-Portanto, não é seguro utilizar variáveis globais como mecanismo de armazenamento permanente ou compartilhado de informações.
+Depois, aumentei o timeout para dez segundos e realizei o teste novamente. Dessa vez, a função conseguiu concluir o processamento e gerar a guia.
 
-Não realizei uma comparação controlada utilizando o parâmetro --warm-containers, pois optei por executar a atividade diretamente na AWS Lambda, em vez de utilizar o ambiente local do AWS SAM.
+O tempo máximo de execução de uma função AWS Lambda é de 15 minutos. Para trabalhos que precisam de mais tempo, uma alternativa é utilizar processamento assíncrono, filas SQS ou AWS Step Functions, dividindo o trabalho em etapas menores ou executando-o de forma desacoplada.
 
-### 6.3. Teste de timeout
+### 4. Com os preços de us-east-1 da aula (US$ 0,20 por milhão de requisições e US$ 0,0000166667 por GB-s), quanto custa um milhão de execuções desta função com 128 MB e 100 ms? Mostrem a conta.
 
-Para testar o limite de execução, utilizei a condição que faz a função aguardar cinco segundos antes de continuar o processamento.
+Para calcular o custo, considerei um milhão de execuções, com 128 MB de memória e 100 ms de duração média.
 
-Inicialmente, configurei o timeout da função para três segundos. Como a operação simulada ultrapassava esse limite, a execução foi interrompida e retornou um erro.
+Primeiro, converti os valores:
 
-Depois, aumentei o timeout para dez segundos e repeti a chamada. Dessa vez, a função conseguiu concluir o processamento e retornar a guia normalmente.
+128 MB = 0,125 GB
 
-O limite máximo de execução de uma função AWS Lambda é de 15 minutos. Para operações que precisam de mais tempo, é possível utilizar alternativas como processamento assíncrono, filas SQS e AWS Step Functions.
+100 ms = 0,1 segundo
 
-### 6.4. Estimativa de custo
+Depois, calculei o consumo de processamento:
 
-Para estimar o custo, considerei um cenário hipotético com:
+1.000.000 × 0,125 × 0,1 = 12.500 GB-s
 
-- 1.000.000 de invocações;
-- Memória configurada de 128 MB;
-- Tempo médio de execução de 100 ms.
+Multiplicando pelo preço informado na atividade:
 
-Considerando os valores de referência da AWS Lambda na região us-east-1:
+12.500 × US$ 0,0000166667 = aproximadamente US$ 0,21
 
-**Cálculo do processamento:**
+O custo das requisições fica:
 
-128 MB equivalem a 0,125 GB.
+1.000.000 × US$ 0,20 / 1.000.000 = US$ 0,20
 
-1.000.000 × 0,125 GB × 0,1 segundo = 12.500 GB-s.
+Somando os dois valores:
 
-Considerando o valor de US$ 0,0000166667 por GB-s:
+US$ 0,21 + US$ 0,20 = **aproximadamente US$ 0,41.**
 
-12.500 × US$ 0,0000166667 = aproximadamente US$ 0,21.
+Esse é o custo estimado considerando apenas as requisições e o processamento da função, sem incluir possíveis cobranças adicionais de outros serviços ou considerar a franquia gratuita da AWS.
 
-**Custo das requisições:**
+### 5. Em que parte do Rota Vital uma função assim faria sentido, e em qual não faria?
 
-1.000.000 × US$ 0,20 por milhão de requisições = US$ 0,20.
+Acredito que essa função faria sentido depois que uma solicitação de hemocomponentes fosse aprovada. O sistema poderia enviar os dados da solicitação para a Lambda, que ficaria responsável por gerar uma guia de transporte com a origem, o destino e os hemocomponentes envolvidos.
 
-**Custo total estimado:**
+Esse tipo de tarefa combina com Serverless porque é executado quando necessário, sem precisar manter um servidor dedicado exclusivamente a essa operação.
 
-US$ 0,21 + US$ 0,20 = **aproximadamente US$ 0,41**.
-
-Essa estimativa considera apenas o processamento e as requisições da função, sem incluir possíveis cobranças adicionais de outros serviços ou considerar a franquia gratuita da AWS.
-
-### 6.5. Aplicação no contexto do Rota Vital
-
-A função desenvolvida poderia ser utilizada no Rota Vital após a aprovação de uma solicitação de hemocomponentes.
-
-Nesse cenário, o sistema enviaria os dados da solicitação para a função, que ficaria responsável por gerar uma guia de transporte contendo a origem, o destino e os hemocomponentes envolvidos.
-
-A utilização de Serverless seria interessante para executar essa tarefa sob demanda, sem a necessidade de manter um servidor dedicado exclusivamente para essa operação.
-
-Por outro lado, funcionalidades que dependem de controle constante de estoque, atualização de informações compartilhadas ou coordenação de todo o transporte precisariam de uma estrutura complementar para garantir a consistência dos dados.
+Por outro lado, não utilizaria uma função isolada para controlar o estoque ou gerenciar todo o transporte dos hemocomponentes. Essas atividades precisam de informações atualizadas e consistentes, além de uma estrutura que mantenha os dados do sistema. A Lambda poderia participar desse processo, mas não substituiria toda essa estrutura.
 
 ## 7. Evidências
 
