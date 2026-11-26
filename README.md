@@ -180,6 +180,12 @@ O documento evidencias-testes.pdf reúne capturas de tela da implementação e d
 
 ## 8. Utilização de Inteligência Artificial
 
-Utilizei ferramentas de Inteligência Artificial como apoio durante o desenvolvimento da atividade, principalmente para esclarecer conceitos de Serverless e AWS Lambda, auxiliar na implementação da função, orientar a configuração do ambiente e revisar a documentação.
+## 8. Utilização de Inteligência Artificial
 
-A implementação, os testes e a organização da entrega foram realizados individualmente, com acompanhamento e validação dos resultados por mim.
+Durante o desenvolvimento da atividade, utilizei o ChatGPT como ferramenta de apoio.
+
+A ferramenta foi utilizada para esclarecer dúvidas sobre AWS Lambda e Serverless, auxiliar na construção e compreensão do código Python, orientar a configuração da função na AWS e ajudar na organização do README.
+
+As sugestões e explicações foram analisadas antes de serem aplicadas. Para validar a implementação, executei a função diretamente na AWS Lambda, realizei chamadas pela Function URL e conferi os resultados apresentados nas respostas e nos registros do CloudWatch. Também testei o comportamento do contador global e a situação de timeout, verificando se os resultados correspondiam ao esperado.
+
+A utilização da ferramenta serviu como apoio ao aprendizado e ao desenvolvimento. A implementação, os testes e a validação dos resultados foram realizados individualmente por mim.
