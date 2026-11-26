@@ -3,7 +3,7 @@
 **Atividade Individual 1: Serverless**  
 **Disciplina:** Infraestrutura de Software  
 **Curso:** Análise e Desenvolvimento de Sistemas  
-**Instituição:** CESAR School  
+**Aluno:** Diogo Felipe da Silva Alcelino  
 **Período:** 2026.2
 
 ## 1. Sobre o projeto
