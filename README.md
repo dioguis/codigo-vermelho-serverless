@@ -1,25 +1,28 @@
-# Atividade Individual 1: Serverless
+# Código Vermelho Serverless
 
+**Atividade Individual 1: Serverless**  
 **Disciplina:** Infraestrutura de Software  
 **Curso:** Análise e Desenvolvimento de Sistemas  
 **Instituição:** CESAR School  
-**Aluno:** Diogo Alcelino
+**Período:** 2026.2
 
 ## 1. Sobre o projeto
 
-Esta atividade consiste no desenvolvimento de uma função serverless utilizando AWS Lambda, com o objetivo de gerar guias de transporte de hemocomponentes.
+Este repositório contém minha implementação individual da atividade de Serverless, utilizando AWS Lambda e Python.
 
-A solução foi desenvolvida com base no contexto do projeto Rota Vital, que busca auxiliar no gerenciamento e na distribuição de componentes sanguíneos entre hemocentros e hospitais.
+Escolhi o nome **Código Vermelho** porque ele também é o nome do projeto que desenvolvemos no Projeto Integrador do curso. Como a atividade de Serverless permite explorar uma funcionalidade que poderia ser aplicada ao contexto de uma solução, resolvi me inspirar nesse projeto e desenvolver uma pequena demonstração relacionada ao Rota Vital.
 
-A função recebe dados de uma requisição, como identificação, origem, destino e hemocomponentes, e retorna uma guia de transporte em formato JSON.
+O Rota Vital é uma proposta de sistema voltada à gestão e ao transporte de hemocomponentes. Nesta atividade, a função serverless simula a geração de uma guia de transporte após o recebimento de uma solicitação.
+
+É importante destacar que esta é uma implementação individual, desenvolvida especificamente para atender aos requisitos da atividade.
 
 ## 2. Tecnologias utilizadas
 
-- AWS Lambda
 - Python 3.12
+- AWS Lambda
 - AWS Lambda Function URL
-- PowerShell
-- GitHub
+- Amazon CloudWatch
+- PowerShell para realizar as chamadas HTTP
 
 ## 3. Estrutura do repositório
 
@@ -36,112 +39,147 @@ codigo-vermelho-serverless/
 └── README.md
 ```
 
+A pasta lambda contém o código da função. A pasta evidencias reúne os registros dos testes realizados durante a atividade.
+
 ## 4. Implementação
 
-A função foi implementada em Python e publicada no AWS Lambda, utilizando o ambiente de execução Python 3.12.
+A função foi criada no AWS Lambda, utilizando Python 3.12 e a região us-east-1.
 
-Ela recebe informações por meio de eventos de teste ou requisições HTTP. Após receber os dados, gera uma estrutura JSON contendo:
+Sua principal responsabilidade é receber uma solicitação e gerar uma guia de transporte com as informações necessárias, como:
 
-- Identificador da guia;
-- Status da geração;
-- Origem e destino;
-- Lista de hemocomponentes;
-- Contador de invocações no ambiente;
-- Tempo de execução.
+- Identificador da requisição;
+- Origem do transporte;
+- Destino;
+- Hemocomponentes solicitados;
+- Status da guia.
 
-Também foi implementada uma simulação de operação demorada, utilizando `time.sleep(5)`, para demonstrar o comportamento de timeout.
+Além disso, a implementação possui um contador global para observar o comportamento do ambiente de execução entre diferentes invocações.
 
-O código-fonte está disponível em `lambda/lambda_function.py`.
+Também foi adicionada uma condição que simula uma operação demorada, permitindo testar o comportamento da função quando o tempo de execução ultrapassa o limite configurado.
 
-## 5. Testes realizados
+## 5. Como a função funciona
 
-Foram realizados os seguintes testes:
+A função recebe os dados de uma solicitação e utiliza essas informações para montar uma resposta em formato JSON.
 
-1. Invocação da função por meio de evento de teste no console AWS.
-2. Observação do reaproveitamento do ambiente de execução.
-3. Acesso à função por meio de uma Function URL.
-4. Envio de dados por requisição HTTP POST utilizando PowerShell.
-5. Simulação de timeout com tempo de execução superior ao limite configurado.
-6. Alteração do timeout e repetição do teste.
+Um exemplo de entrada é:
 
-As evidências estão disponíveis na pasta `evidencias/`.
+```json
+{
+  "requisicaoId": "REQ-001",
+  "origem": "Hemocentro Recife",
+  "destino": "Hospital Português",
+  "hemocomponentes": [
+    {
+      "tipo": "Concentrado de Hemácias",
+      "tipoSanguineo": "O-",
+      "quantidade": 2
+    }
+  ]
+}
+```
 
-## 6. Respostas às questões da atividade
+Após o processamento, a função retorna uma guia com status GERADA, além do contador de invocações e do tempo de execução.
 
-### 6.1. Por que a primeira invocação pode demorar mais que as seguintes?
+A implementação também permite enviar o campo demorar como verdadeiro para simular uma operação que leva cinco segundos.
 
-A primeira invocação pode apresentar maior tempo de execução devido ao cold start. Nesse processo, a AWS precisa inicializar o ambiente de execução, carregar o runtime e preparar a função para processamento.
+## 6. Testes e experimentos
 
-Nos testes realizados, a primeira execução apresentou um `Init Duration` de aproximadamente 80,91 ms. Em uma execução posterior, não houve registro desse campo no log, o que é um indício de reaproveitamento de um ambiente já inicializado.
+Os testes foram realizados diretamente na AWS Lambda e por meio da Function URL disponibilizada pelo serviço.
 
-### 6.2. O que acontece com as variáveis globais entre invocações?
+### 6.1. Primeira e segunda invocação
 
-Foi utilizada uma variável global chamada `contador`, que é incrementada a cada execução da função.
+Na primeira execução registrada, o CloudWatch apresentou:
 
-Durante os testes, foram observados valores como 1, 3, 4 e 7 no campo `contador_invocacoes`, indicando que algumas invocações compartilharam o mesmo ambiente de execução.
+- Init Duration: 80,91 ms;
+- Duration: 2,10 ms;
+- Memória utilizada: 31 MB.
 
-Entretanto, esse comportamento não é garantido. A AWS Lambda pode reutilizar um ambiente existente ou criar um novo, fazendo com que as variáveis globais sejam inicializadas novamente.
+Na segunda execução registrada, os resultados foram:
 
-Portanto, variáveis globais não devem ser utilizadas como mecanismo de armazenamento persistente de informações.
+- Duration: 36,81 ms;
+- Memória utilizada: 32 MB;
+- Sem registro de um novo Init Duration.
 
-A opção `--warm-containers`, mencionada no contexto do SAM local, não se aplica diretamente à execução na AWS Lambda em nuvem. Nesse caso, o reaproveitamento dos ambientes é administrado pela própria AWS.
+A primeira execução teve o tempo de inicialização do ambiente registrado separadamente. Na segunda, não houve um novo registro de inicialização, o que é compatível com o reaproveitamento de um ambiente já inicializado.
 
-### 6.3. O que acontece quando a execução ultrapassa o timeout? Qual é o limite máximo?
+Isso demonstra uma característica importante do Serverless: o ambiente pode ser reutilizado entre invocações, mas esse reaproveitamento não é garantido.
 
-Foi realizada uma simulação de operação demorada utilizando `time.sleep(5)`.
+### 6.2. Variável global e reaproveitamento do ambiente
 
-Inicialmente, o timeout da função estava configurado em 3 segundos. Ao executar a operação, a requisição retornou um erro `Internal Server Error`, demonstrando que o tempo limite foi ultrapassado.
+Foi criado um contador global chamado contador_invocacoes, incrementado a cada execução da função.
 
-Em seguida, o timeout foi alterado para 10 segundos. Ao repetir o teste, a função conseguiu concluir a execução com sucesso.
+Durante os testes, foram observados valores como 1, 3, 4 e 7.
 
-O limite máximo de execução de uma função AWS Lambda é de 15 minutos (900 segundos). Para operações que ultrapassem esse período ou que demandem processamento mais longo, é possível utilizar serviços como AWS Step Functions e filas SQS, permitindo processamento assíncrono.
+O comportamento mostra que uma variável global pode manter seu valor quando o mesmo ambiente de execução é reutilizado. Entretanto, caso a AWS crie um novo ambiente, essa variável será inicializada novamente.
 
-### 6.4. Quanto custaria executar 1 milhão de invocações?
+Portanto, não é seguro utilizar variáveis globais como mecanismo de armazenamento permanente ou compartilhado de informações.
 
-Considerando os valores apresentados na atividade para a região us-east-1:
+Não realizei uma comparação controlada utilizando o parâmetro --warm-containers, pois optei por executar a atividade diretamente na AWS Lambda, em vez de utilizar o ambiente local do AWS SAM.
 
-- Preço por milhão de requisições: US$ 0,20.
-- Preço por GB-segundo: US$ 0,0000166667.
-- Memória configurada: 128 MB.
-- Tempo médio considerado: 100 ms.
+### 6.3. Teste de timeout
 
-Primeiro, convertemos os valores:
+Para testar o limite de execução, utilizei a condição que faz a função aguardar cinco segundos antes de continuar o processamento.
 
-- 128 MB = 0,125 GB.
-- 100 ms = 0,1 segundo.
+Inicialmente, configurei o timeout da função para três segundos. Como a operação simulada ultrapassava esse limite, a execução foi interrompida e retornou um erro.
 
-Cálculo do consumo:
+Depois, aumentei o timeout para dez segundos e repeti a chamada. Dessa vez, a função conseguiu concluir o processamento e retornar a guia normalmente.
 
-1.000.000 × 0,125 × 0,1 = 12.500 GB-segundos.
+O limite máximo de execução de uma função AWS Lambda é de 15 minutos. Para operações que precisam de mais tempo, é possível utilizar alternativas como processamento assíncrono, filas SQS e AWS Step Functions.
 
-Cálculo do custo de processamento:
+### 6.4. Estimativa de custo
 
-12.500 × 0,0000166667 = US$ 0,2083.
+Para estimar o custo, considerei um cenário hipotético com:
 
-Cálculo total:
+- 1.000.000 de invocações;
+- Memória configurada de 128 MB;
+- Tempo médio de execução de 100 ms.
 
-US$ 0,20 + US$ 0,2083 = **US$ 0,4083**.
+Considerando os valores de referência da AWS Lambda na região us-east-1:
 
-Assim, o custo estimado seria de aproximadamente **US$ 0,41**, sem considerar eventuais cobranças adicionais ou benefícios de franquias gratuitas.
+**Cálculo do processamento:**
 
-### 6.5. Em qual situação essa função poderia ser utilizada no Rota Vital?
+128 MB equivalem a 0,125 GB.
 
-A função poderia ser utilizada após a aprovação de uma solicitação de hemocomponentes por um hospital.
+1.000.000 × 0,125 GB × 0,1 segundo = 12.500 GB-s.
 
-Após a aprovação, o sistema poderia acionar a função para gerar automaticamente uma guia de transporte contendo a identificação da solicitação, a origem, o destino e os componentes sanguíneos envolvidos.
+Considerando o valor de US$ 0,0000166667 por GB-s:
 
-Essa abordagem permite executar uma tarefa específica sob demanda, sem a necessidade de manter um servidor permanentemente ativo para esse processamento.
+12.500 × US$ 0,0000166667 = aproximadamente US$ 0,21.
 
-## 7. Declaração de uso de inteligência artificial
+**Custo das requisições:**
 
-Foi utilizada a ferramenta ChatGPT como apoio durante o desenvolvimento da atividade, principalmente para compreender os conceitos de serverless, estruturar o código Python, planejar os testes e organizar a documentação.
+1.000.000 × US$ 0,20 por milhão de requisições = US$ 0,20.
 
-O código foi implantado e testado pelo aluno na AWS Lambda. Os resultados foram verificados por meio do console AWS, dos logs de execução e de requisições HTTP realizadas no PowerShell.
+**Custo total estimado:**
 
-A utilização da ferramenta ocorreu como apoio ao processo de aprendizagem e desenvolvimento, com revisão e validação das implementações realizadas.
+US$ 0,21 + US$ 0,20 = **aproximadamente US$ 0,41**.
 
-## 8. Repositório
+Essa estimativa considera apenas o processamento e as requisições da função, sem incluir possíveis cobranças adicionais de outros serviços ou considerar a franquia gratuita da AWS.
 
-Código-fonte e evidências disponíveis em:
+### 6.5. Aplicação no contexto do Rota Vital
 
-https://github.com/dioguis/codigo-vermelho-serverless
+A função desenvolvida poderia ser utilizada no Rota Vital após a aprovação de uma solicitação de hemocomponentes.
+
+Nesse cenário, o sistema enviaria os dados da solicitação para a função, que ficaria responsável por gerar uma guia de transporte contendo a origem, o destino e os hemocomponentes envolvidos.
+
+A utilização de Serverless seria interessante para executar essa tarefa sob demanda, sem a necessidade de manter um servidor dedicado exclusivamente para essa operação.
+
+Por outro lado, funcionalidades que dependem de controle constante de estoque, atualização de informações compartilhadas ou coordenação de todo o transporte precisariam de uma estrutura complementar para garantir a consistência dos dados.
+
+## 7. Evidências
+
+Os registros dos testes realizados estão disponíveis na pasta evidencias.
+
+O documento evidencias-testes.pdf reúne capturas de tela da implementação e dos experimentos, incluindo:
+
+- Primeira e segunda invocações;
+- Execuções realizadas pelo AWS Lambda;
+- Chamadas HTTP utilizando a Function URL;
+- Teste de timeout com erro;
+- Nova execução após o aumento do limite de tempo.
+
+## 8. Utilização de Inteligência Artificial
+
+Utilizei ferramentas de Inteligência Artificial como apoio durante o desenvolvimento da atividade, principalmente para esclarecer conceitos de Serverless e AWS Lambda, auxiliar na implementação da função, orientar a configuração do ambiente e revisar a documentação.
+
+A implementação, os testes e a organização da entrega foram realizados individualmente, com acompanhamento e validação dos resultados por mim.
